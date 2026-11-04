@@ -1,342 +1,566 @@
-import React, { useState, useEffect, useRef } from "react";
-import {
-  Linkedin,
-  Instagram,
-  MapPin,
-  ArrowUpRight,
-  ArrowRight,
-  Phone,
-} from "lucide-react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { ArrowUpRight, Menu, X, Copy, Check, Download, Mail } from "lucide-react";
 import PROFILE_IMG from "./assets/profile.png";
 
 /* ----------------------------------------------------------------
-   TOKENS — paper ivory + ink + indigo (Assam textile dye) + muga gold
+   TOKENS — two-tone editorial: paper white, ink black, one thread
+   of muga gold reserved for the dash and the focus ring.
 ------------------------------------------------------------------- */
-const palette = {
-  paper: "#F6F1E7",
-  paperDeep: "#EFE7D8",
-  ink: "#1B1A17",
-  inkSoft: "#56524A",
-  indigo: "#2B3A55",
-  indigoDeep: "#1A2436",
-  gold: "#C0922F",
-  goldSoft: "#E4C77E",
-  line: "#776846",
-  rust: "#A8512E",
-};
-
-const fontLinks = (
+const styles = (
   <style>{`
-    @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
-
     .cd-root {
-      --paper: ${palette.paper};
-      --paper-deep: ${palette.paperDeep};
-      --ink: ${palette.ink};
-      --ink-soft: ${palette.inkSoft};
-      --indigo: ${palette.indigo};
-      --indigo-deep: ${palette.indigoDeep};
-      --gold: ${palette.gold};
-      --gold-soft: ${palette.goldSoft};
-      --line: ${palette.line};
-      --rust: ${palette.rust};
-      font-family: 'Inter', sans-serif;
-      background: var(--paper);
-      color: var(--ink);
+      --white: #FFFFFF;
+      --black: #000000;
+      --tint: #F4F2ED;
+      --hair: rgba(0,0,0,0.16);
+      --hair-strong: rgba(0,0,0,0.34);
+      --accent: #C0922F;
+      --gutter: clamp(16px, 3.4vw, 52px);
+      background: var(--white);
+      color: var(--black);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
       position: relative;
-      overflow-x: hidden;
-      perspective: 1400px;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
     .cd-root * { box-sizing: border-box; }
-    .cd-serif { font-family: 'Fraunces', serif; }
-    .cd-mono { font-family: 'JetBrains Mono', monospace; }
     .cd-root a { color: inherit; text-decoration: none; }
-
-    .weave-rule {
-      width: 100%;
-      height: 10px;
-      background-image: repeating-linear-gradient(
-        45deg,
-        var(--line) 0px, var(--line) 1.5px,
-        transparent 1.5px, transparent 9px
-      );
-      opacity: 0.55;
+    .cd-root button { font: inherit; color: inherit; }
+    .cd-root :where(a, button):focus-visible {
+      outline: 1.5px solid var(--accent);
+      outline-offset: 4px;
     }
-
-    .cd-section { padding: 88px 8vw; position: relative; }
-    @media (max-width: 760px) { .cd-section { padding: 56px 6vw; } }
-
-    .eyebrow {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12.5px;
-      letter-spacing: 0.14em;
+    .cd-root p { text-wrap: pretty; }
+    .cd-serif { font-family: 'Bodoni Moda', 'Times New Roman', serif; font-weight: 400; }
+    .cd-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      letter-spacing: 0.11em;
       text-transform: uppercase;
-      color: var(--indigo);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 22px;
     }
-    .eyebrow::before { content: ''; width: 22px; height: 1px; background: var(--gold); }
-
-    .cd-link-underline { position: relative; display: inline-block; }
-    .cd-link-underline::after {
-      content: '';
-      position: absolute;
-      left: 0; right: 0; bottom: -3px;
-      height: 1px;
-      background: currentColor;
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform 0.35s ease;
+    .cd-skip {
+      position: absolute; left: var(--gutter); top: -80px; z-index: 200;
+      background: var(--black); color: var(--white);
+      padding: 12px 18px;
+      font-family: 'JetBrains Mono', monospace; font-size: 10px;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      transition: top 0.2s ease;
     }
-    .cd-link-underline:hover::after { transform: scaleX(1); }
+    .cd-skip:focus { top: 8px; }
 
-    .fade-up {
-      opacity: 0;
-      transform: translateY(28px) rotateX(6deg);
-      transition: opacity 0.8s cubic-bezier(.2,.7,.2,1), transform 0.8s cubic-bezier(.2,.7,.2,1);
-      transform-style: preserve-3d;
+    /* ---------- header: ruled six-column index ---------- */
+    .site-head {
+      position: sticky; top: 0; z-index: 60;
+      background: var(--white);
+      padding: 0 var(--gutter);
+      transition: box-shadow 0.25s ease;
     }
-    .fade-up.visible { opacity: 1; transform: translateY(0) rotateX(0deg); }
-
-    .skill-tag {
-      border: 1px solid var(--line);
-      background: var(--paper);
-      padding: 7px 14px;
-      border-radius: 100px;
-      font-size: 13.5px;
-      color: var(--ink-soft);
-      transition: border-color 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    .site-head.is-scrolled { box-shadow: inset 0 -1px 0 var(--hair); }
+    .head-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 18px; padding: 15px 0 12px;
+    }
+    .monogram {
+      font-family: 'Bodoni Moda', serif; font-size: 21px;
+      letter-spacing: 0.04em; line-height: 1;
       white-space: nowrap;
-      display: inline-block;
     }
-    .skill-tag:hover {
-      border-color: var(--gold);
-      color: var(--ink);
-      transform: translateY(-3px) scale(1.04);
-      box-shadow: 0 10px 18px -10px rgba(192,146,47,0.5);
+    .head-meta {
+      display: flex; gap: clamp(14px, 2.4vw, 34px);
+      flex-wrap: wrap; justify-content: flex-end;
     }
-
-    .exp-row {
-      display: grid;
-      grid-template-columns: 160px 1fr;
-      gap: 28px;
-      padding: 30px 0;
-      border-top: 1px solid var(--line);
-      transition: background 0.25s ease, padding-left 0.3s ease;
+    .head-meta span {
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+      letter-spacing: 0.11em; text-transform: uppercase; white-space: nowrap;
     }
-    .exp-row:hover { padding-left: 8px; background: rgba(192,146,47,0.05); }
-    @media (max-width: 760px) { .exp-row { grid-template-columns: 1fr; gap: 8px; } }
-
-    .proj-card {
-      border: 1px solid var(--line);
-      background: var(--paper);
-      transition: transform 0.35s cubic-bezier(.2,.7,.3,1), box-shadow 0.35s ease, border-color 0.35s ease;
-      transform-style: preserve-3d;
+    .head-rule { height: 1px; background: var(--hair); }
+    .nav-grid { display: grid; grid-template-columns: repeat(6, 1fr); }
+    .nav-col {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 0 12px;
+      border: 0; border-bottom: 1px solid var(--hair);
+      background: none; cursor: pointer; text-align: left;
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+      letter-spacing: 0.13em; text-transform: uppercase;
+      transition: opacity 0.2s ease;
     }
-    .proj-card:hover {
-      transform: translateY(-6px) rotateX(2deg) rotateY(-1deg);
-      box-shadow: 0 26px 50px -24px rgba(27,26,23,0.4);
-      border-color: var(--gold);
+    .nav-col:hover { opacity: 0.5; }
+    .nav-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      border: 1px solid var(--hair-strong); flex-shrink: 0;
+      transition: background 0.2s ease, border-color 0.2s ease;
     }
-
-    .btn-primary {
-      display: inline-flex; align-items: center; gap: 9px;
-      background: var(--ink); color: var(--paper);
-      padding: 13px 26px; border-radius: 100px;
-      font-size: 14.5px; font-weight: 600; border: none; cursor: pointer;
-      transition: background 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    .nav-col.is-active .nav-dot { background: var(--black); border-color: var(--black); }
+    .nav-index { margin-left: auto; font-size: 8.5px; opacity: 0.4; }
+    .nav-toggle {
+      display: none; align-items: center; gap: 8px;
+      background: none; border: 0; padding: 6px 0; cursor: pointer;
+      font-family: 'JetBrains Mono', monospace; font-size: 10px;
+      letter-spacing: 0.12em; text-transform: uppercase;
     }
-    .btn-primary:hover { background: var(--indigo); transform: translateY(-3px); box-shadow: 0 14px 24px -12px rgba(43,58,85,0.5); }
-
-    .btn-ghost {
-      display: inline-flex; align-items: center; gap: 9px;
-      background: transparent; color: var(--ink);
-      padding: 13px 24px; border-radius: 100px;
-      font-size: 14.5px; font-weight: 600; border: 1px solid var(--ink); cursor: pointer;
-      transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
+    .mobile-sheet {
+      position: absolute; top: 100%; left: 0; right: 0;
+      background: var(--white);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--black);
+      padding: 0 var(--gutter) 16px;
     }
-    .btn-ghost:hover { background: var(--ink); color: var(--paper); transform: translateY(-3px); }
-
-    .nav-link {
-      font-size: 13.5px; font-weight: 500; color: var(--ink-soft); cursor: pointer;
-      transition: color 0.2s ease; position: relative;
+    .mobile-row {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; gap: 12px; padding: 15px 0;
+      border: 0; border-bottom: 1px solid var(--hair); background: none;
+      font-family: 'Bodoni Moda', serif; font-size: 23px; text-align: left;
+      cursor: pointer;
     }
-    .nav-link:hover { color: var(--ink); }
-
-    .mudra-stage {
-      width: 11px; height: 11px; border-radius: 50%;
-      background: var(--paper-deep); border: 1.5px solid var(--line);
-      flex-shrink: 0; transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+    .mobile-row small {
+      font-family: 'JetBrains Mono', monospace; font-size: 9px;
+      letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.45;
     }
-    .mudra-stage.active { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 0 5px rgba(192,146,47,0.18); }
-
-    .blob-grain {
-      position: absolute; inset: 0; pointer-events: none; opacity: 0.05;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    @media (max-width: 860px) {
+      .head-meta { display: none; }
+      .nav-grid { display: none; }
+      .head-rule { display: none; }
+      .nav-toggle { display: inline-flex; }
     }
 
-    .scroll-indicator { width: 1px; height: 46px; background: linear-gradient(to bottom, var(--ink), transparent); animation: scrollPulse 2s ease-in-out infinite; }
-    @keyframes scrollPulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+    /* ---------- hero ---------- */
+    .hero { padding: clamp(26px, 3.6vw, 52px) var(--gutter) 0; }
+    .hero-top {
+      display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: center;
+      padding-bottom: 14px;
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+      letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .hero-top .spacer { margin-left: auto; }
+    .dot-live {
+      display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--black); margin-right: 8px;
+      animation: blink 2.8s ease-in-out infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.22; } }
 
-    /* ---- 3D kinetic name ---- */
-    .name-3d-wrap { perspective: 1000px; }
-    .name-line {
-      display: block;
-      transform-style: preserve-3d;
-      cursor: default;
+    .hero-display {
+      margin: clamp(18px, 3.2vw, 42px) 0 clamp(14px, 2.4vw, 28px);
+      font-family: 'Bodoni Moda', serif; font-weight: 400;
+      font-size: clamp(30px, 8.2vw, 132px);
+      line-height: 0.86; letter-spacing: 0.004em; text-transform: uppercase;
     }
-    .name-char {
-      display: inline-block;
-      transform-style: preserve-3d;
-      transition: transform 0.45s cubic-bezier(.2,.8,.2,1), color 0.45s ease, text-shadow 0.3s ease;
-      will-change: transform;
+    .just-line {
+      display: flex; justify-content: space-between; align-items: baseline;
+      width: 100%; white-space: nowrap; gap: 1.8vw;
     }
-    .name-line:hover .name-char {
-      animation: charPop 0.6s cubic-bezier(.3,1.5,.4,1) forwards;
+    .hero-body {
+      display: grid; grid-template-columns: 1.15fr 0.85fr;
+      gap: clamp(24px, 5vw, 80px);
+      padding: clamp(24px, 3.2vw, 40px) 0;
+      border-top: 1px solid var(--hair);
     }
-    @keyframes charPop {
-      0% { transform: translateZ(0) rotateY(0deg) translateY(0); }
-      40% { transform: translateZ(38px) rotateY(-8deg) translateY(-10px); color: var(--gold); }
-      100% { transform: translateZ(0) rotateY(0deg) translateY(0); }
+    .hero-lede { margin: 0; font-size: clamp(16px, 1.5vw, 21px); line-height: 1.5; max-width: 46ch; }
+    .hero-facts { display: flex; flex-direction: column; }
+    .fact {
+      display: flex; justify-content: space-between; gap: 16px;
+      padding: 7px 0; border-bottom: 1px solid var(--hair);
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+      letter-spacing: 0.09em; text-transform: uppercase;
     }
-
-    /* ---- photo card 3D tilt ---- */
-    .photo-stage {
-      perspective: 1200px;
+    .fact:first-child { padding-top: 0; }
+    .fact span:first-child { opacity: 0.45; }
+    .fact span:last-child { text-align: right; }
+    .hero-cta {
+      display: flex; flex-wrap: wrap; gap: 14px 32px;
+      padding: 16px 0 20px; border-top: 1px solid var(--hair);
     }
-    .photo-card {
-      position: relative;
-      transform-style: preserve-3d;
-      transition: transform 0.25s ease-out;
-      will-change: transform;
+    .cta-link {
+      position: relative; display: inline-flex; align-items: center; gap: 8px;
+      background: none; border: 0; padding: 0; cursor: pointer;
+      font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+      letter-spacing: 0.12em; text-transform: uppercase;
     }
-    .photo-frame {
-      position: relative;
-      border-radius: 6px;
-      overflow: hidden;
-      transform-style: preserve-3d;
+    .cta-link::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: -4px;
+      height: 1px; background: currentColor;
+      transform: scaleX(0); transform-origin: left;
+      transition: transform 0.3s ease;
     }
-    .photo-frame img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform: translateZ(0);
+    .cta-link:hover::after { transform: scaleX(1); }
+    .weave-rule {
+      height: 9px; margin: 0 var(--gutter);
+      background-image: repeating-linear-gradient(45deg, var(--black) 0 1px, transparent 1px 8px);
+      opacity: 0.22;
     }
-    .photo-glow {
-      position: absolute;
-      inset: -6%;
-      background: radial-gradient(circle at 50% 30%, rgba(192,146,47,0.35), transparent 65%);
-      filter: blur(30px);
-      z-index: -1;
-      transform: translateZ(-60px);
-    }
-    .photo-tag {
-      position: absolute;
-      background: var(--ink);
-      color: var(--paper);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11.5px;
-      letter-spacing: 0.06em;
-      padding: 8px 14px;
-      border-radius: 100px;
-      transform: translateZ(50px);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 14px 30px -10px rgba(0,0,0,0.4);
-    }
-    .photo-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: dotPulse 1.8s ease-in-out infinite; }
-    @keyframes dotPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.7); } }
-
-    .ornament-ring {
-      position: absolute;
-      border: 1px dashed var(--line);
-      border-radius: 50%;
-      transform-style: preserve-3d;
+    @media (max-width: 860px) {
+      .hero-body { grid-template-columns: 1fr; gap: 26px; }
+      .hero-top .spacer { margin-left: 0; }
     }
 
-    .marquee-track {
-      display: flex;
-      gap: 48px;
-      white-space: nowrap;
-      animation: marqueeScroll 26s linear infinite;
-      will-change: transform;
+    /* ---------- section furniture ---------- */
+    .cd-section { padding: clamp(46px, 6vw, 92px) var(--gutter); scroll-margin-top: 96px; }
+    .sec-top {
+      display: flex; gap: 12px 22px; align-items: baseline; flex-wrap: wrap;
+      padding-bottom: 10px;
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+      letter-spacing: 0.12em; text-transform: uppercase;
     }
-    @keyframes marqueeScroll {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    .marquee-mask {
-      overflow: hidden;
-      mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
-      -webkit-mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+    .sec-top .spacer { margin-left: auto; opacity: 0.45; }
+    .sec-rule { height: 1px; background: var(--hair); }
+    .sec-title {
+      margin: clamp(16px, 2.4vw, 30px) 0 0;
+      font-family: 'Bodoni Moda', serif; font-weight: 400;
+      font-size: clamp(25px, 4.2vw, 56px); line-height: 1.03;
+      letter-spacing: -0.004em; max-width: 26ch;
     }
 
+    .reveal {
+      opacity: 0; transform: translateY(14px);
+      transition: opacity 0.7s cubic-bezier(.2,.7,.2,1), transform 0.7s cubic-bezier(.2,.7,.2,1);
+    }
+    .reveal.is-visible { opacity: 1; transform: none; }
     @media (prefers-reduced-motion: reduce) {
-      .fade-up { transition: none; opacity: 1; transform: none; }
-      .scroll-indicator, .marquee-track, .photo-dot { animation: none; }
-      .name-line:hover .name-char { animation: none; }
+      .reveal, .work-panel, .marquee-track { transition: none; animation: none; }
+      .reveal { opacity: 1; transform: none; }
+      .dot-live { animation: none; }
+    }
+
+    /* ---------- about ---------- */
+    .about-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: clamp(26px, 6vw, 96px);
+      margin-top: clamp(26px, 3.6vw, 46px);
+    }
+    .about-lead {
+      margin: 0; font-family: 'Bodoni Moda', serif;
+      font-size: clamp(22px, 2.5vw, 33px); line-height: 1.2;
+    }
+    .about-text p { margin: 0 0 1.1em; font-size: 15.5px; line-height: 1.64; max-width: 54ch; }
+    .about-text p:last-child { margin-bottom: 0; }
+    .about-lower {
+      display: grid; grid-template-columns: 0.62fr 1.38fr;
+      gap: clamp(26px, 5vw, 76px);
+      margin-top: clamp(34px, 5vw, 62px);
+      padding-top: clamp(26px, 4vw, 42px);
+      border-top: 1px solid var(--hair);
+    }
+    .portrait { background: var(--tint); border: 1px solid var(--hair); padding: 11px; }
+    .portrait img {
+      display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover;
+      filter: grayscale(1) contrast(1.03);
+      transition: filter 0.5s ease;
+    }
+    .portrait:hover img { filter: grayscale(0); }
+    .portrait-cap {
+      display: flex; justify-content: space-between; gap: 10px; margin-top: 9px;
+      font-family: 'JetBrains Mono', monospace; font-size: 9px;
+      letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.55;
+    }
+    .principle {
+      display: grid; grid-template-columns: 32px 1fr; gap: 14px;
+      padding: 17px 0; border-bottom: 1px solid var(--hair);
+    }
+    .principle:first-child { padding-top: 0; }
+    .principle:last-child { border-bottom: 0; padding-bottom: 0; }
+    .principle-n { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; opacity: 0.45; padding-top: 4px; }
+    .principle h3 { margin: 0 0 5px; font-family: 'Bodoni Moda', serif; font-weight: 400; font-size: 19px; line-height: 1.2; }
+    .principle p { margin: 0; font-size: 14px; line-height: 1.6; opacity: 0.72; max-width: 52ch; }
+    @media (max-width: 860px) {
+      .about-grid { grid-template-columns: 1fr; gap: 24px; }
+      .about-lower { grid-template-columns: 1fr; gap: 26px; }
+      .portrait { max-width: 260px; }
+    }
+
+    /* ---------- work: ruled typographic index ---------- */
+    .work-list { margin-top: clamp(26px, 3.6vw, 44px); border-top: 1px solid var(--hair); }
+    .work-item { border-bottom: 1px solid var(--hair); }
+    .work-btn {
+      display: grid; grid-template-columns: 64px 1fr 1.02fr 22px;
+      gap: clamp(12px, 2.4vw, 28px); align-items: start;
+      width: 100%; padding: clamp(16px, 2.2vw, 24px) 0;
+      background: none; border: 0; text-align: left; cursor: pointer;
+      transition: background 0.25s ease, color 0.25s ease, padding 0.25s ease;
+    }
+    .work-btn:hover { background: var(--black); color: var(--white); padding-left: 14px; padding-right: 14px; }
+    .work-idx {
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+      letter-spacing: 0.1em; padding-top: 6px; opacity: 0.55;
+    }
+    .work-title {
+      margin: 0 0 7px; font-family: 'Bodoni Moda', serif;
+      font-weight: 400; font-size: clamp(20px, 2.3vw, 31px); line-height: 1.1;
+    }
+    .work-role {
+      font-family: 'JetBrains Mono', monospace; font-size: 9px;
+      letter-spacing: 0.11em; text-transform: uppercase; opacity: 0.55;
+    }
+    .work-meta {
+      display: flex; flex-direction: column; gap: 5px; padding-top: 4px;
+      font-family: 'JetBrains Mono', monospace; font-size: 9px;
+      letter-spacing: 0.09em; text-transform: uppercase; opacity: 0.6;
+    }
+    .work-plus { justify-self: end; padding-top: 3px; font-size: 15px; line-height: 1; transition: transform 0.3s ease; }
+    .work-btn[aria-expanded="true"] .work-plus { transform: rotate(45deg); }
+    .work-panel {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.45s cubic-bezier(.2,.8,.2,1);
+    }
+    .work-panel.is-open { max-height: 820px; }
+    .work-panel-inner {
+      display: grid; grid-template-columns: 64px 1fr;
+      gap: clamp(12px, 2.4vw, 28px);
+      padding: 0 0 clamp(22px, 3vw, 34px);
+    }
+    .work-panel-inner p { margin: 0; font-size: 15px; line-height: 1.62; max-width: 64ch; opacity: 0.85; }
+    .process {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+      margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--hair);
+    }
+    .process-step small {
+      display: block; font-family: 'JetBrains Mono', monospace; font-size: 8.5px;
+      letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.45; margin-bottom: 4px;
+    }
+    .process-step strong {
+      display: block; font-family: 'Bodoni Moda', serif; font-weight: 400;
+      font-size: 16px; margin-bottom: 3px;
+    }
+    .process-step span { display: block; font-size: 12px; line-height: 1.5; opacity: 0.65; }
+    @media (max-width: 760px) {
+      .work-btn { grid-template-columns: 30px 1fr 18px; gap: 12px; }
+      .work-meta { grid-column: 2 / -1; flex-direction: row; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
+      .work-panel-inner { grid-template-columns: 30px 1fr; gap: 12px; }
+      .process { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ---------- skills ---------- */
+    .skills-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: clamp(18px, 3vw, 42px);
+      margin-top: clamp(26px, 3.6vw, 44px);
+    }
+    .skill-head {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding-bottom: 8px; border-bottom: 1px solid var(--black);
+      font-family: 'JetBrains Mono', monospace; font-size: 9px;
+      letter-spacing: 0.11em; text-transform: uppercase;
+    }
+    .skill-list { list-style: none; margin: 0; padding: 0; }
+    .skill-list li {
+      display: flex; justify-content: space-between; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid var(--hair);
+      font-size: 14px; line-height: 1.35;
+    }
+    .skill-list li small { font-family: 'JetBrains Mono', monospace; font-size: 8.5px; opacity: 0.35; align-self: center; }
+    @media (max-width: 900px) { .skills-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px) { .skills-grid { grid-template-columns: 1fr; } }
+
+    /* ---------- experience ---------- */
+    .exp-list { margin-top: clamp(26px, 3.6vw, 44px); border-top: 1px solid var(--hair); }
+    .exp-row {
+      display: grid; grid-template-columns: 52px 176px 1fr;
+      gap: clamp(12px, 2.6vw, 32px);
+      padding: clamp(17px, 2.2vw, 25px) 0;
+      border-bottom: 1px solid var(--hair);
+    }
+    .exp-idx, .exp-period {
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+      letter-spacing: 0.09em; text-transform: uppercase; padding-top: 5px;
+    }
+    .exp-idx { opacity: 0.4; }
+    .exp-period { opacity: 0.62; }
+    .exp-role { margin: 0 0 5px; font-family: 'Bodoni Moda', serif; font-weight: 400; font-size: clamp(19px, 1.9vw, 26px); line-height: 1.15; }
+    .exp-org {
+      margin-bottom: 10px; font-family: 'JetBrains Mono', monospace;
+      font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.55;
+    }
+    .exp-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .exp-points li {
+      position: relative; padding-left: 16px;
+      font-size: 14px; line-height: 1.56; opacity: 0.82; max-width: 80ch;
+    }
+    .exp-points li::before {
+      content: ''; position: absolute; left: 0; top: 0.66em;
+      width: 7px; height: 1px; background: var(--black); opacity: 0.45;
+    }
+    @media (max-width: 760px) {
+      .exp-row { grid-template-columns: 30px 1fr; gap: 6px 14px; }
+      .exp-period { grid-column: 2; padding-top: 0; }
+      .exp-main { grid-column: 2; }
+    }
+
+    /* ---------- footer ---------- */
+    .foot { margin-top: clamp(16px, 3vw, 32px); border-top: 1px solid var(--black); }
+    .foot-inner { padding: clamp(40px, 5.4vw, 76px) var(--gutter) 0; }
+    .foot-top {
+      display: flex; gap: 12px 22px; flex-wrap: wrap; align-items: baseline;
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+      letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .foot-top .spacer { margin-left: auto; opacity: 0.45; }
+    .foot-title {
+      margin: clamp(18px, 3vw, 34px) 0 clamp(26px, 4vw, 46px);
+      font-family: 'Bodoni Moda', serif; font-weight: 400;
+      font-size: clamp(24px, 6.4vw, 104px); line-height: 0.88;
+      letter-spacing: 0.004em; text-transform: uppercase;
+    }
+    .foot-grid {
+      display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr;
+      gap: clamp(20px, 3.4vw, 52px);
+      border-top: 1px solid var(--hair);
+      padding-top: clamp(18px, 2.6vw, 30px);
+    }
+    .foot-label {
+      margin-bottom: 11px; font-family: 'JetBrains Mono', monospace;
+      font-size: 9px; letter-spacing: 0.13em; text-transform: uppercase; opacity: 0.45;
+    }
+    .foot-email {
+      display: inline-block; font-family: 'Bodoni Moda', serif;
+      font-size: clamp(16px, 1.6vw, 22px); line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .foot-email:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .foot-copy {
+      display: inline-flex; align-items: center; gap: 7px; margin-top: 11px;
+      padding: 7px 11px; background: none; cursor: pointer;
+      border: 1px solid var(--hair-strong);
+      font-family: 'JetBrains Mono', monospace; font-size: 9px;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .foot-copy:hover { background: var(--black); color: var(--white); }
+    .foot-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+    .foot-links a, .foot-links span {
+      display: inline-flex; align-items: center; gap: 7px;
+      width: fit-content; font-size: 13.5px; line-height: 1.4;
+    }
+    .foot-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .foot-links .muted { opacity: 0.55; }
+
+    .marquee {
+      margin-top: clamp(34px, 5vw, 62px);
+      border-top: 1px solid var(--hair);
+      padding: 14px 0 22px; overflow: hidden;
+    }
+    .marquee-track { display: flex; width: max-content; animation: marqueeRun 38s linear infinite; }
+    .marquee-half { display: flex; align-items: baseline; gap: clamp(18px, 3vw, 42px); padding-right: clamp(18px, 3vw, 42px); }
+    .marquee-item { white-space: nowrap; line-height: 0.92; text-transform: uppercase; }
+    .marquee-item.serif { font-family: 'Bodoni Moda', serif; font-style: italic; text-transform: none; font-size: clamp(38px, 6.2vw, 90px); }
+    .marquee-item.grotesk { font-family: 'Inter', sans-serif; font-weight: 700; font-size: clamp(32px, 5.4vw, 78px); letter-spacing: -0.025em; }
+    .marquee-item.mono { font-family: 'JetBrains Mono', monospace; font-size: clamp(18px, 3vw, 42px); letter-spacing: 0.02em; }
+    .marquee-item.dash { color: var(--accent); font-family: 'Bodoni Moda', serif; font-size: clamp(26px, 4.2vw, 60px); }
+    @keyframes marqueeRun { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    .foot-bottom {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      padding: 14px var(--gutter) 20px;
+      border-top: 1px solid var(--hair);
+      font-family: 'JetBrains Mono', monospace; font-size: 9px;
+      letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.5;
+    }
+    @media (max-width: 860px) {
+      .foot-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) {
+      .foot-grid { grid-template-columns: 1fr; gap: 26px; }
+    }
+
+    /* ---------- recruiter brief ---------- */
+    .brief-layer { position: fixed; inset: 0; z-index: 120; display: flex; justify-content: flex-end; }
+    .brief-scrim {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.55);
+      animation: briefFade 0.3s ease both;
+    }
+    .brief-panel {
+      position: relative; width: min(600px, 100%); height: 100%;
+      overflow-y: auto; background: var(--white);
+      border-left: 1px solid var(--black);
+      padding: 24px clamp(20px, 3vw, 40px) 56px;
+      animation: briefIn 0.38s cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes briefFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes briefIn { from { transform: translateX(44px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .brief-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--hair); }
+    .brief-close {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; background: none;
+      border: 1px solid var(--hair-strong); cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .brief-close:hover { background: var(--black); color: var(--white); }
+    .brief-label {
+      font-family: 'JetBrains Mono', monospace; font-size: 9px;
+      letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.5;
+    }
+    .brief-status {
+      display: inline-flex; align-items: center; gap: 8px; margin-top: 15px;
+      padding: 7px 11px; border: 1px solid var(--hair-strong);
+      font-family: 'JetBrains Mono', monospace; font-size: 9px;
+      letter-spacing: 0.1em; text-transform: uppercase;
+    }
+    .brief-block { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--hair); break-inside: avoid; }
+    .brief-actions {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--black);
+    }
+    .btn-solid, .btn-outline {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 15px; cursor: pointer;
+      font-family: 'JetBrains Mono', monospace; font-size: 9.5px;
+      letter-spacing: 0.11em; text-transform: uppercase;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .btn-solid { background: var(--black); color: var(--white); border: 1px solid var(--black); }
+    .btn-solid:hover { background: var(--white); color: var(--black); }
+    .btn-outline { background: none; border: 1px solid var(--hair-strong); }
+    .btn-outline:hover { background: var(--black); color: var(--white); }
+    .brief-note { margin: 15px 0 0; font-size: 11.5px; line-height: 1.55; opacity: 0.6; }
+    .brief-chip {
+      display: inline-block; padding: 4px 9px; border: 1px solid var(--hair-strong);
+      font-family: 'JetBrains Mono', monospace; font-size: 9px;
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    @media (prefers-reduced-motion: reduce) { .brief-panel, .brief-scrim { animation: none; } }
+
+    /* ---------- print: the brief as a clean handoff ---------- */
+    @page { margin: 16mm; }
+    @media print {
+      html, body { background: #fff !important; }
+      .cd-root { background: #fff !important; }
+      .cd-root > *:not(.brief-layer) { display: none !important; }
+      .brief-layer { position: static !important; display: block !important; }
+      .brief-scrim, .brief-no-print { display: none !important; }
+      .brief-panel {
+        position: static !important; width: 100% !important; height: auto !important;
+        max-height: none !important; overflow: visible !important;
+        border: 0 !important; padding: 0 !important;
+        animation: none !important; box-shadow: none !important;
+      }
     }
   `}</style>
 );
 
-/* ---------------- helpers ---------------- */
-
-function useReveal() {
-  const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.15 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-  return [ref, visible];
-}
-
-function Reveal({ children, delay = 0, className = "" }) {
-  const [ref, visible] = useReveal();
-  return (
-    <div
-      ref={ref}
-      className={`fade-up ${visible ? "visible" : ""} ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
-      {children}
-    </div>
-  );
-}
-
-/* 3D kinetic text — each character gets its own staggered pop-up transform */
-function KineticLine({ text, style, charDelayStep = 22 }) {
-  return (
-    <span className="name-line" style={style}>
-      {text.split("").map((ch, i) => (
-        <span
-          key={i}
-          className="name-char"
-          style={{ animationDelay: `${i * charDelayStep}ms` }}
-        >
-          {ch === " " ? "\u00A0" : ch}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /* ---------------- data ---------------- */
+
+const EMAIL = "chiranjibdas28094@gmail.com";
+const PHONE = "+91 98648 87312";
+const LINKEDIN = "https://www.linkedin.com/in/chiranjib-das-760194242/";
+const GITHUB = "https://github.com/chiranjib09";
+const INSTAGRAM = "https://www.instagram.com/chiranjib.dx";
+
+const navItems = [
+  { id: "work", label: "Work" },
+  { id: "about", label: "About" },
+  { id: "experience", label: "Experience" },
+  { id: "skills", label: "Skills" },
+  { id: "contact", label: "Contact" },
+];
+
+const SECTION_IDS = navItems.map((n) => n.id);
+
+const HERO_FACTS = [
+  { k: "Base", v: "Guwahati, Assam, IN" },
+  { k: "Focus", v: "React · TypeScript · Design systems" },
+  { k: "Practising since", v: "2022" },
+  { k: "Languages", v: "EN / HI / AS / BN" },
+];
 
 const EXPERIENCE = [
   {
@@ -403,309 +627,352 @@ const EXPERIENCE = [
 
 const SKILLS = {
   "UI / UX Design": ["Figma", "Adobe XD", "Adobe Illustrator", "Adobe Photoshop", "Adobe Premiere Pro", "Sketch"],
-  "Frontend": ["React.js", "TypeScript", "JavaScript (ES6+)", "HTML5", "CSS3", "Flutter"],
+  Frontend: ["React.js", "TypeScript", "JavaScript (ES6+)", "HTML5", "CSS3", "Flutter"],
   "Backend & Data": ["Node.js", "MongoDB", "Mongoose", "Python", "SQL", "RESTful APIs"],
-  "Tools": ["GitHub", "VS Code", "Postman", "Google Colab", "Roboflow"],
+  Tools: ["GitHub", "VS Code", "Postman", "Google Colab", "Roboflow"],
 };
 
-const MARQUEE_SKILLS = [
-  "React.js", "TypeScript", "Figma", "Node.js", "MongoDB", "Python",
-  "Adobe XD", "OpenCV", "Flutter", "JavaScript", "Postman", "SQL",
-];
-
 const MUDRA_STAGES = [
-  { label: "Capture", detail: "Sourced image & video references of Sattriya double-handed mudras." },
+  { label: "Capture", detail: "Sourced image and video references of Sattriya double-handed mudras." },
   { label: "Annotate", detail: "Labelled and augmented frames for supervised training in Roboflow." },
   { label: "Train", detail: "Trained YOLOv5 / YOLOv8 object-detection models in Google Colab." },
-  { label: "Recognize", detail: "Ran real-time inference on live video using OpenCV." },
+  { label: "Recognise", detail: "Ran real-time inference on live video using OpenCV." },
 ];
 
-const navItems = [
-  { id: "work", label: "Work" },
-  { id: "about", label: "About" },
-  { id: "skills", label: "Skills" },
-  { id: "experience", label: "Experience" },
-  { id: "contact", label: "Contact" },
+const PROJECTS = [
+  {
+    id: "mudra",
+    index: "C—01",
+    title: "Recognition of Sattriya Dance Double-Handed Mudras",
+    role: "Independent research · 2023 — 2024",
+    meta: [
+      ["Scope", "Dataset · Model · Inference"],
+      ["Stack", "YOLOv8 · OpenCV · Roboflow"],
+    ],
+    body:
+      "Sattriya is a classical Assamese dance form built on precise hand gestures, or mudras. This project trains an object-detection model to identify double-handed mudras from images and live video — annotating and augmenting a custom dataset, then running real-time inference to make a piece of intangible cultural heritage machine-readable.",
+    process: MUDRA_STAGES,
+  },
+  {
+    id: "zola",
+    index: "C—02",
+    title: "Zola Adventures Rides — Brand Identity",
+    role: "Brand design · 2025",
+    meta: [
+      ["Scope", "Logo · Colour · Type · Guidelines"],
+      ["Tools", "Illustrator · Figma"],
+    ],
+    body:
+      "Logo, colour system and typography for an adventure-rides brand, packaged into a guideline document so the visual identity stayed consistent across every touchpoint — from vehicle livery to social templates.",
+  },
+  {
+    id: "meter",
+    index: "C—03",
+    title: "Meter Registry System",
+    role: "Interface + API · 2022",
+    meta: [
+      ["Scope", "Field interface · REST integration"],
+      ["Stack", "Flutter · REST"],
+    ],
+    body:
+      "A Flutter interface built at Assam Power Distribution Company Ltd. to make meter registration usable in the field, backed by RESTful APIs that moved records between systems without manual re-entry.",
+  },
 ];
 
-/* ---------------- decorative SVG motifs ---------------- */
+const PRINCIPLES = [
+  {
+    n: "01",
+    t: "Systems over screens",
+    d: "Tokens, components and Figma files that match the codebase, so the tenth screen costs less than the first.",
+  },
+  {
+    n: "02",
+    t: "Ship, then sharpen",
+    d: "Working software in front of real users early; polish guided by what they actually do, not what the deck said.",
+  },
+  {
+    n: "03",
+    t: "Details are the product",
+    d: "Spacing, empty states, error copy, loading. The unglamorous parts people feel before they notice.",
+  },
+];
 
-function WeaveMark({ size = 54, color = palette.gold }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
-      <rect x="2" y="2" width="60" height="60" rx="4" stroke={color} strokeWidth="1.2" opacity="0.5" />
-      <path d="M14 50L50 14" stroke={color} strokeWidth="1.4" />
-      <path d="M14 38L38 14" stroke={color} strokeWidth="1.4" />
-      <path d="M26 50L50 26" stroke={color} strokeWidth="1.4" />
-      <circle cx="32" cy="32" r="4.5" fill={color} />
-    </svg>
-  );
+const BRIEF_PROOF = [
+  {
+    n: "01",
+    org: "SnS Inc · UI Designer · 2025",
+    text:
+      "Owned interface design end to end — wireframes, interactive Figma prototypes and the shipped UI — improving usability and visual consistency across the company's web applications.",
+  },
+  {
+    n: "02",
+    org: "Synthweb · SDE I · 2024 — 2025",
+    text:
+      "Built production features with React, Node and MongoDB across the full lifecycle, and automated internal processes that had been manual.",
+  },
+  {
+    n: "03",
+    org: "Independent research · 2023 — 2024",
+    text:
+      "Trained YOLOv5 / YOLOv8 to recognise Sattriya double-handed mudras, annotated the dataset in Roboflow and ran real-time inference with OpenCV.",
+  },
+];
+
+const MARQUEE_ITEMS = [
+  { text: "Chiranjib Das", face: "serif" },
+  { text: "—", face: "dash" },
+  { text: "CHIRANJIB DAS", face: "grotesk" },
+  { text: "—", face: "dash" },
+  { text: "CHIRANJIB DAS", face: "mono" },
+  { text: "—", face: "dash" },
+];
+
+/* ---------------- helpers ---------------- */
+
+function useReveal() {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -6% 0px" }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return [ref, visible];
 }
 
-function FloatingRing({ top, left, size, dur = 14, delay = 0 }) {
+function Reveal({ children, delay = 0, className = "" }) {
+  const [ref, visible] = useReveal();
   return (
     <div
-      className="ornament-ring"
-      style={{
-        top, left, width: size, height: size,
-        animation: `floatRing ${dur}s ease-in-out ${delay}s infinite`,
-      }}
-    />
+      ref={ref}
+      className={`reveal ${visible ? "is-visible" : ""} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
   );
 }
 
-const floatKeyframes = (
-  <style>{`
-    @keyframes floatRing {
-      0%, 100% { transform: translateY(0) rotate(0deg); }
-      50% { transform: translateY(-18px) rotate(8deg); }
-    }
-    @keyframes drawLine {
-      from { stroke-dashoffset: 240; }
-      to { stroke-dashoffset: 0; }
-    }
-  `}</style>
-);
-
-/* ---------------- mudra signature diagram (with line-draw motion) ---------------- */
-
-function MudraDiagram() {
-  const [stage, setStage] = useState(0);
+function useActiveSection(ids) {
+  const [active, setActive] = useState(null);
   useEffect(() => {
-    const t = setInterval(() => setStage((s) => (s + 1) % MUDRA_STAGES.length), 2200);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActive(visible.target.id);
+      },
+      { rootMargin: "-40% 0px -52% 0px", threshold: [0, 0.2, 0.6] }
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [ids]);
+  return active;
+}
+
+function useLocalTime() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 20000);
     return () => clearInterval(t);
   }, []);
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  }).format(now);
+}
 
+function useCopyEmail() {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      window.location.href = `mailto:${EMAIL}`;
+    }
+  };
+  return [copied, copy];
+}
+
+function SectionHead({ index, label, aside, title }) {
   return (
-    <div
-      style={{
-        border: `1px solid ${palette.line}`,
-        background: palette.indigoDeep,
-        borderRadius: 8,
-        padding: "34px 30px",
-        color: palette.paper,
-        position: "relative",
-        overflow: "hidden",
-        transformStyle: "preserve-3d",
-      }}
-    >
-      <div className="blob-grain" />
-      <svg
-        width="100%" height="160" viewBox="0 0 320 160"
-        style={{ position: "absolute", top: 0, right: 0, opacity: 0.35 }}
-      >
-        <path
-          d="M10 140 C 80 20, 160 160, 310 30"
-          stroke={palette.goldSoft} strokeWidth="1.2" fill="none"
-          strokeDasharray="6 6"
-          style={{ strokeDasharray: 240, animation: "drawLine 3.5s ease-out forwards" }}
-        />
-      </svg>
-      <div className="cd-mono" style={{ fontSize: 12, letterSpacing: "0.1em", color: palette.goldSoft, marginBottom: 22, position: "relative" }}>
-        PIPELINE
+    <div>
+      <div className="sec-top">
+        <span>{index}</span>
+        <span>{label}</span>
+        {aside ? <span className="spacer">{aside}</span> : null}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 0, position: "relative" }}>
-        {MUDRA_STAGES.map((s, i) => (
-          <div key={s.label} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <div className={`mudra-stage ${i <= stage ? "active" : ""}`} />
-              {i < MUDRA_STAGES.length - 1 && (
-                <div
-                  style={{
-                    width: 1, flex: 1, minHeight: 38,
-                    background: i < stage ? palette.gold : "rgba(246,241,231,0.18)",
-                    transition: "background 0.4s ease",
-                  }}
-                />
-              )}
-            </div>
-            <div style={{ paddingBottom: 22 }}>
-              <div
-                className="cd-serif"
-                style={{
-                  fontSize: 19, fontWeight: 600,
-                  color: i <= stage ? palette.paper : "rgba(246,241,231,0.45)",
-                  transition: "color 0.4s ease, transform 0.4s ease",
-                  transform: i === stage ? "translateX(4px)" : "translateX(0)",
-                }}
-              >
-                {s.label}
-              </div>
-              <div
-                style={{
-                  fontSize: 13.5,
-                  color: i <= stage ? "rgba(246,241,231,0.75)" : "rgba(246,241,231,0.3)",
-                  marginTop: 4, maxWidth: 320, lineHeight: 1.5,
-                  transition: "color 0.4s ease",
-                }}
-              >
-                {s.detail}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      <div className="sec-rule" />
+      {title ? <h2 className="sec-title">{title}</h2> : null}
     </div>
   );
 }
 
 /* ---------------- header ---------------- */
 
-function Header({ onNav }) {
+function Header({ onNav, onBrief, active }) {
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const time = useLocalTime();
+
   useEffect(() => {
-    const h = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", h);
-    return () => window.removeEventListener("scroll", h);
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const go = (id) => { setMenuOpen(false); onNav(id); };
+
   return (
-    <div
-      style={{
-        position: "sticky", top: 0, zIndex: 50,
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "20px 8vw",
-        background: scrolled ? "rgba(246,241,231,0.92)" : "transparent",
-        backdropFilter: scrolled ? "blur(10px)" : "none",
-        borderBottom: scrolled ? `1px solid ${palette.line}` : "1px solid transparent",
-        transition: "all 0.3s ease",
-      }}
-    >
-      <div className="cd-serif" style={{ fontWeight: 700, fontSize: 19, letterSpacing: "-0.01em" }}>
-        C. Das
+    <header className={`site-head ${scrolled ? "is-scrolled" : ""}`}>
+      <div className="head-top">
+        <a
+          href="#top"
+          aria-label="Chiranjib Das — back to top"
+          className="monogram"
+          onClick={(e) => {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            setMenuOpen(false);
+          }}
+        >
+          C—D
+        </a>
+
+        <div className="head-meta">
+          <span>Guwahati, IN</span>
+          <span>26.14°N / 91.73°E</span>
+          <span>{time} IST</span>
+          <span>Available for work</span>
+        </div>
+
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-label={menuOpen ? "Close index" : "Open index"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-index"
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          {menuOpen ? <X size={13} aria-hidden="true" /> : <Menu size={13} aria-hidden="true" />}
+          {menuOpen ? "Close" : "Index"}
+        </button>
       </div>
-      <div style={{ display: "flex", gap: 30 }}>
-        {navItems.map((n) => (
-          <span key={n.id} className="nav-link" onClick={() => onNav(n.id)}>
+
+      <div className="head-rule" />
+
+      <nav className="nav-grid" aria-label="Sections">
+        {navItems.map((n, i) => (
+          <a
+            key={n.id}
+            href={`#${n.id}`}
+            className={`nav-col ${active === n.id ? "is-active" : ""}`}
+            aria-current={active === n.id ? "true" : undefined}
+            onClick={(e) => { e.preventDefault(); go(n.id); }}
+          >
+            <span className="nav-dot" aria-hidden="true" />
             {n.label}
-          </span>
+            <span className="nav-index">{String(i + 1).padStart(2, "0")}</span>
+          </a>
         ))}
-      </div>
-    </div>
+        <button type="button" className="nav-col" onClick={onBrief} title="60-second summary (Cmd/Ctrl + K)">
+          <span className="nav-dot" aria-hidden="true" />
+          Brief
+          <span className="nav-index">↗</span>
+        </button>
+      </nav>
+
+      {menuOpen && (
+        <div className="mobile-sheet" id="mobile-index">
+          {navItems.map((n, i) => (
+            <button key={n.id} type="button" className="mobile-row" onClick={() => go(n.id)}>
+              <span>{n.label}</span>
+              <small>{String(i + 1).padStart(2, "0")}</small>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="mobile-row"
+            onClick={() => { setMenuOpen(false); onBrief(); }}
+          >
+            <span>Recruiter brief</span>
+            <small>↗</small>
+          </button>
+        </div>
+      )}
+    </header>
   );
 }
 
-/* ---------------- hero (with 3D tilt photo + kinetic type) ---------------- */
+/* ---------------- hero ---------------- */
 
-function Hero({ onNav }) {
-  const photoRef = useRef(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-
-  const handleMove = (e) => {
-    const el = photoRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ x: py * -14, y: px * 16 });
-  };
-  const resetTilt = () => setTilt({ x: 0, y: 0 });
-
+function Hero({ onNav, onBrief }) {
   return (
-    <div
-      className="cd-section"
-      style={{
-        minHeight: "94vh",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        paddingTop: 40,
-        paddingBottom: 40,
-        position: "relative",
-      }}
-    >
-      <FloatingRing top="14%" left="4%" size={70} dur={16} />
-      <FloatingRing top="68%" left="2%" size={40} dur={11} delay={1.2} />
-
-      <div className="eyebrow">Software Engineer · UI/UX &amp; Frontend</div>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1.25fr 0.9fr",
-          gap: "4vw",
-          alignItems: "center",
-        }}
-        className="hero-top-grid"
-      >
-        <div className="name-3d-wrap">
-          <h1 className="cd-serif" style={{ fontSize: "clamp(46px, 8.4vw, 102px)", lineHeight: 0.98, fontWeight: 600, margin: 0, letterSpacing: "-0.01em" }}>
-            <KineticLine text="Chiranjib" style={{}} />
-            <KineticLine text="Das" style={{}} charDelayStep={30} />
-          </h1>
-        </div>
-
-        <div
-          className="photo-stage"
-          onMouseMove={handleMove}
-          onMouseLeave={resetTilt}
-          style={{ display: "flex", justifyContent: "center" }}
-        >
-          <div
-            ref={photoRef}
-            className="photo-card"
-            style={{
-              transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-              width: "min(280px, 70vw)",
-            }}
-          >
-            <div className="photo-glow" />
-            <div className="photo-frame" style={{ aspectRatio: "3 / 4", border: `1px solid ${palette.line}`, background: palette.paperDeep }}>
-              <img src={PROFILE_IMG} alt="Chiranjib Das" />
-            </div>
-            <div className="photo-tag" style={{ bottom: -14, left: -14 }}>
-              <span className="photo-dot" /> Guwahati, IN
-            </div>
-          </div>
-        </div>
+    <section className="hero">
+      <div className="hero-top">
+        <span><span className="dot-live" aria-hidden="true" />Available for work</span>
+        <span>Frontend engineer</span>
+        <span>UI/UX designer</span>
+        <span className="spacer">Guwahati, India</span>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1.3fr 1fr",
-          gap: "6vw",
-          marginTop: 40,
-          alignItems: "end",
-        }}
-        className="hero-grid"
-      >
-        <p style={{ fontSize: "clamp(16px, 2vw, 20px)", color: palette.inkSoft, maxWidth: 560, lineHeight: 1.55, margin: 0 }}>
-          I design interfaces and build the frontends that hold them up — React, TypeScript, and a habit of
-          shipping clean, user-centred products. Lately, also teaching a computer to recognise classical
-          Assamese dance.
+      <h1 className="hero-display">
+        <span className="just-line"><span>Chiranjib</span><span>Das</span></span>
+        <span className="just-line"><span>Frontend</span><span>&amp;</span><span>UI/UX</span></span>
+      </h1>
+
+      <div className="hero-body">
+        <p className="hero-lede">
+          I design the interface and build the frontend that holds it up — React, TypeScript, and a habit of
+          shipping clean, user-centred products. Lately, also teaching a computer to read classical Assamese
+          dance.
         </p>
-        <div style={{ display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "flex-start" }}>
-          <button className="btn-primary" onClick={() => onNav("work")}>
-            See the work <ArrowRight size={16} />
-          </button>
-          <button className="btn-ghost" onClick={() => onNav("contact")}>
-            Get in touch
-          </button>
+        <div className="hero-facts">
+          {HERO_FACTS.map((f) => (
+            <div className="fact" key={f.k}>
+              <span>{f.k}</span>
+              <span>{f.v}</span>
+            </div>
+          ))}
         </div>
       </div>
 
-      <div style={{ marginTop: 56, display: "flex", alignItems: "center", gap: 18, fontSize: 13.5, color: palette.inkSoft }}>
-        <MapPin size={14} />
-        <span>Guwahati, Assam, India</span>
-        <span style={{ width: 5, height: 5, borderRadius: "50%", background: palette.line }} />
-        <span className="cd-mono">EN · HI · AS · BN</span>
+      <div className="hero-cta">
+        <button type="button" className="cta-link" onClick={() => onNav("work")}>
+          See the work <ArrowUpRight size={13} aria-hidden="true" />
+        </button>
+        <button type="button" className="cta-link" onClick={onBrief}>
+          Recruiter brief <ArrowUpRight size={13} aria-hidden="true" />
+        </button>
+        <a className="cta-link" href={`mailto:${EMAIL}`}>
+          Email <ArrowUpRight size={13} aria-hidden="true" />
+        </a>
       </div>
-
-      <div style={{ position: "absolute", bottom: 16, left: "8vw" }}>
-        <div className="scroll-indicator" />
-      </div>
-
-      <style>{`
-        @media (max-width: 880px) {
-          .hero-top-grid { grid-template-columns: 1fr !important; }
-          .hero-top-grid > div:last-child { margin-top: 30px; order: -1; }
-        }
-        @media (max-width: 800px) {
-          .hero-grid { grid-template-columns: 1fr !important; gap: 24px !important; }
-        }
-      `}</style>
-    </div>
+    </section>
   );
 }
 
@@ -713,20 +980,21 @@ function Hero({ onNav }) {
 
 function About() {
   return (
-    <div className="cd-section" id="about">
+    <section id="about" className="cd-section">
       <Reveal>
-        <div className="eyebrow">About</div>
+        <SectionHead index="02" label="About" aside="Guwahati · B.Tech IT" title="A designer who ships the code." />
       </Reveal>
-      <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: "6vw" }} className="about-grid">
+
+      <div className="about-grid">
         <Reveal>
-          <p className="cd-serif" style={{ fontSize: "clamp(24px, 3.2vw, 36px)", lineHeight: 1.3, fontWeight: 500, margin: 0 }}>
+          <p className="about-lead">
             A frontend engineer with a designer's eye — and a designer who can ship the code behind their own
             mockups.
           </p>
         </Reveal>
-        <Reveal delay={120}>
-          <div style={{ fontSize: 15.5, color: palette.inkSoft, lineHeight: 1.75 }}>
-            <p style={{ marginTop: 0 }}>
+        <Reveal delay={100}>
+          <div className="about-text">
+            <p>
               I'm a Software Engineer based in Guwahati, with a B.Tech in Information Technology from Gauhati
               University. Over the past two years I've moved between UI/UX design and full-stack development —
               sometimes on the same project — building interfaces in Figma one week and the React components
@@ -741,56 +1009,109 @@ function About() {
           </div>
         </Reveal>
       </div>
-      <style>{`
-        @media (max-width: 800px) {
-          .about-grid { grid-template-columns: 1fr !important; gap: 28px !important; }
-        }
-      `}</style>
-    </div>
+
+      <div className="about-lower">
+        <Reveal>
+          <figure style={{ margin: 0 }}>
+            <div className="portrait">
+              <img src={PROFILE_IMG} alt="Portrait of Chiranjib Das" />
+            </div>
+            <figcaption className="portrait-cap">
+              <span>Fig. 01 — C. Das</span>
+              <span>Guwahati, IN</span>
+            </figcaption>
+          </figure>
+        </Reveal>
+
+        <Reveal delay={80}>
+          <div>
+            {PRINCIPLES.map((p) => (
+              <div className="principle" key={p.n}>
+                <div className="principle-n">{p.n}</div>
+                <div>
+                  <h3>{p.t}</h3>
+                  <p>{p.d}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Reveal>
+      </div>
+    </section>
   );
 }
 
-/* ---------------- skills (with marquee ticker) ---------------- */
+/* ---------------- work ---------------- */
 
-function Skills() {
+function Work() {
+  const [openId, setOpenId] = useState(null);
+
   return (
-    <div className="cd-section" id="skills" style={{ background: palette.paperDeep, overflow: "hidden" }}>
+    <section id="work" className="cd-section">
       <Reveal>
-        <div className="eyebrow">Skills</div>
+        <SectionHead
+          index="01"
+          label="Selected work"
+          aside={`${String(PROJECTS.length).padStart(2, "0")} projects`}
+          title="Interfaces, identities, and a machine that reads a dance."
+        />
       </Reveal>
 
-      <div className="marquee-mask" style={{ margin: "0 -8vw 50px", padding: "18px 0", borderTop: `1px solid ${palette.line}`, borderBottom: `1px solid ${palette.line}` }}>
-        <div className="marquee-track">
-          {[...MARQUEE_SKILLS, ...MARQUEE_SKILLS].map((s, i) => (
-            <span key={i} className="cd-serif" style={{ fontSize: 26, fontWeight: 500, color: i % 2 === 0 ? palette.ink : palette.gold, display: "flex", alignItems: "center", gap: 20 }}>
-              {s} <span style={{ fontSize: 14, color: palette.line }}>✦</span>
-            </span>
-          ))}
-        </div>
-      </div>
+      <div className="work-list">
+        {PROJECTS.map((p, i) => {
+          const open = openId === p.id;
+          return (
+            <Reveal key={p.id} delay={i * 60}>
+              <div className="work-item">
+                <button
+                  type="button"
+                  className="work-btn"
+                  aria-expanded={open}
+                  aria-controls={`panel-${p.id}`}
+                  onClick={() => setOpenId(open ? null : p.id)}
+                >
+                  <span className="work-idx">{p.index}</span>
+                  <span>
+                    <span className="work-title" style={{ display: "block" }}>{p.title}</span>
+                    <span className="work-role">{p.role}</span>
+                  </span>
+                  <span className="work-meta">
+                    {p.meta.map(([k, v]) => (
+                      <span key={k}>{k} — {v}</span>
+                    ))}
+                  </span>
+                  <span className="work-plus" aria-hidden="true">+</span>
+                </button>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "40px 60px" }} className="skills-grid">
-        {Object.entries(SKILLS).map(([group, items], i) => (
-          <Reveal key={group} delay={i * 80}>
-            <div>
-              <div className="cd-serif" style={{ fontSize: 19, fontWeight: 600, marginBottom: 16 }}>
-                {group}
+                <div
+                  className={`work-panel ${open ? "is-open" : ""}`}
+                  id={`panel-${p.id}`}
+                  aria-hidden={!open}
+                >
+                  <div className="work-panel-inner">
+                    <span aria-hidden="true" />
+                    <div>
+                      <p>{p.body}</p>
+                      {p.process ? (
+                        <div className="process">
+                          {p.process.map((s, si) => (
+                            <div className="process-step" key={s.label}>
+                              <small>{String(si + 1).padStart(2, "0")}</small>
+                              <strong>{s.label}</strong>
+                              <span>{s.detail}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 9 }}>
-                {items.map((s) => (
-                  <span key={s} className="skill-tag">{s}</span>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-        ))}
+            </Reveal>
+          );
+        })}
       </div>
-      <style>{`
-        @media (max-width: 760px) {
-          .skills-grid { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
-    </div>
+    </section>
   );
 }
 
@@ -798,178 +1119,284 @@ function Skills() {
 
 function Experience() {
   return (
-    <div className="cd-section" id="experience">
+    <section id="experience" className="cd-section">
       <Reveal>
-        <div className="eyebrow">Experience</div>
+        <SectionHead
+          index="03"
+          label="Experience"
+          aside={`${String(EXPERIENCE.length).padStart(2, "0")} roles`}
+          title="Six roles, one thread."
+        />
       </Reveal>
-      <Reveal>
-        <h2 className="cd-serif" style={{ fontSize: "clamp(28px, 4vw, 44px)", margin: "0 0 12px", fontWeight: 600 }}>
-          Six roles, one thread
-        </h2>
-      </Reveal>
-      <div>
+
+      <div className="exp-list">
         {EXPERIENCE.map((e, i) => (
-          <Reveal key={e.role + e.org} delay={i * 60}>
+          <Reveal key={e.role + e.org} delay={i * 40}>
             <div className="exp-row">
-              <div className="cd-mono" style={{ fontSize: 12.5, color: palette.inkSoft, paddingTop: 4 }}>
-                {e.period}
-              </div>
-              <div>
-                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 10, marginBottom: 8 }}>
-                  <span className="cd-serif" style={{ fontSize: 21, fontWeight: 600 }}>{e.role}</span>
-                  <span style={{ color: palette.gold, fontWeight: 600, fontSize: 15 }}>{e.org}</span>
-                  <span style={{ color: palette.inkSoft, fontSize: 13 }}>· {e.place}</span>
-                </div>
-                <ul style={{ margin: 0, paddingLeft: 18, color: palette.inkSoft, fontSize: 14.5, lineHeight: 1.7 }}>
-                  {e.points.map((p, pi) => (<li key={pi}>{p}</li>))}
+              <div className="exp-idx">{String(i + 1).padStart(2, "0")}</div>
+              <div className="exp-period">{e.period}</div>
+              <div className="exp-main">
+                <h3 className="exp-role">{e.role}</h3>
+                <div className="exp-org">{e.org} — {e.place}</div>
+                <ul className="exp-points">
+                  {e.points.map((p, pi) => (
+                    <li key={pi}>{p}</li>
+                  ))}
                 </ul>
               </div>
             </div>
           </Reveal>
         ))}
-        <div style={{ borderTop: `1px solid ${palette.line}` }} />
       </div>
-    </div>
+    </section>
   );
 }
 
-/* ---------------- work / projects ---------------- */
+/* ---------------- skills ---------------- */
 
-function Work() {
+function Skills() {
   return (
-    <div className="cd-section" id="work">
+    <section id="skills" className="cd-section">
       <Reveal>
-        <div className="eyebrow">Selected Work</div>
+        <SectionHead
+          index="04"
+          label="Capabilities"
+          aside={`${String(Object.keys(SKILLS).length).padStart(2, "0")} groups`}
+          title="Tools, in the order I reach for them."
+        />
       </Reveal>
-      <Reveal>
-        <h2 className="cd-serif" style={{ fontSize: "clamp(28px, 4.2vw, 46px)", margin: "0 0 48px", fontWeight: 600, maxWidth: 700 }}>
-          A heritage dance, read by a machine.
-        </h2>
-      </Reveal>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 50, alignItems: "center" }} className="signature-grid">
-        <Reveal>
-          <div>
-            <div style={{ display: "flex", gap: 8, marginBottom: 18, flexWrap: "wrap" }}>
-              {["Computer Vision", "YOLOv5/v8", "OpenCV", "Roboflow"].map((t) => (
-                <span key={t} className="skill-tag cd-mono" style={{ fontSize: 11.5, borderColor: palette.gold }}>{t}</span>
-              ))}
+      <div className="skills-grid">
+        {Object.entries(SKILLS).map(([group, items], i) => (
+          <Reveal key={group} delay={i * 60}>
+            <div>
+              <div className="skill-head">
+                <span>{group}</span>
+                <span>{String(items.length).padStart(2, "0")}</span>
+              </div>
+              <ul className="skill-list">
+                {items.map((s, si) => (
+                  <li key={s}>
+                    <span>{s}</span>
+                    <small>{String(si + 1).padStart(2, "0")}</small>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <h3 className="cd-serif" style={{ fontSize: 30, fontWeight: 600, margin: "0 0 14px" }}>
-              Recognition of Sattriya Dance<br />Double-Handed Mudras
-            </h3>
-            <p style={{ color: palette.inkSoft, fontSize: 15.5, lineHeight: 1.7, maxWidth: 480 }}>
-              Sattriya is a classical Assamese dance form built on precise hand gestures, or mudras. This
-              project trains an object-detection model to identify double-handed mudras from images and live
-              video — annotating and augmenting a custom dataset, then running real-time inference to make a
-              piece of intangible cultural heritage machine-readable.
-            </p>
-            <div style={{ marginTop: 18, fontSize: 13, color: palette.inkSoft }} className="cd-mono">
-              Aug 2023 — Jun 2024
-            </div>
-          </div>
-        </Reveal>
-        <Reveal delay={140}>
-          <MudraDiagram />
-        </Reveal>
+          </Reveal>
+        ))}
       </div>
-
-      <style>{`
-        @media (max-width: 860px) { .signature-grid { grid-template-columns: 1fr !important; } }
-      `}</style>
-
-      <div style={{ marginTop: 70, display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 24 }} className="proj-grid">
-        <Reveal>
-          <div className="proj-card" style={{ padding: 30 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <div className="cd-mono" style={{ fontSize: 11.5, color: palette.indigo, marginBottom: 14 }}>BRAND IDENTITY</div>
-              <WeaveMark size={30} color={palette.rust} />
-            </div>
-            <h4 className="cd-serif" style={{ fontSize: 21, fontWeight: 600, margin: "0 0 10px" }}>Zola Adventures Rides</h4>
-            <p style={{ color: palette.inkSoft, fontSize: 14.5, lineHeight: 1.65, margin: 0 }}>
-              Logo, color system and typography for an adventure-rides brand, packaged into a guideline
-              document to keep the visual identity consistent across touchpoints.
-            </p>
-          </div>
-        </Reveal>
-        <Reveal delay={80}>
-          <div className="proj-card" style={{ padding: 30 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-              <div className="cd-mono" style={{ fontSize: 11.5, color: palette.indigo, marginBottom: 14 }}>UTILITY INTERFACE</div>
-              <WeaveMark size={30} color={palette.indigo} />
-            </div>
-            <h4 className="cd-serif" style={{ fontSize: 21, fontWeight: 600, margin: "0 0 10px" }}>Meter Registry System</h4>
-            <p style={{ color: palette.inkSoft, fontSize: 14.5, lineHeight: 1.65, margin: 0 }}>
-              Flutter interface built at Assam Power Distribution Co. to make meter registration usable in
-              the field, backed by RESTful APIs for cross-system data integration.
-            </p>
-          </div>
-        </Reveal>
-      </div>
-      <style>{`
-        @media (max-width: 760px) { .proj-grid { grid-template-columns: 1fr !important; } }
-      `}</style>
-    </div>
+    </section>
   );
 }
 
 /* ---------------- contact / footer ---------------- */
 
-function Contact() {
+function Contact({ onBrief }) {
+  const [copied, copyEmail] = useCopyEmail();
+  const time = useLocalTime();
+
   return (
-    <div className="cd-section" id="contact" style={{ background: palette.indigoDeep, color: palette.paper, overflow: "hidden", position: "relative" }}>
-      <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, opacity: 0.06 }} preserveAspectRatio="none">
-        <pattern id="weavePattern" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M0 40L40 0" stroke={palette.paper} strokeWidth="1" />
-        </pattern>
-        <rect width="100%" height="100%" fill="url(#weavePattern)" />
-      </svg>
+    <footer id="contact" className="foot">
+      <div className="foot-inner">
+        <Reveal>
+          <div className="foot-top">
+            <span>05</span>
+            <span>Contact</span>
+            <span className="spacer">Guwahati · {time} IST · UTC +5:30</span>
+          </div>
+          <div className="sec-rule" />
+          <h2 className="foot-title">
+            <span className="just-line"><span>Building</span><span>something?</span></span>
+          </h2>
+        </Reveal>
 
-      <Reveal>
-        <div className="eyebrow" style={{ color: palette.goldSoft }}>
-          <span style={{ color: palette.goldSoft }}>Contact</span>
+        <div className="foot-grid">
+          <div>
+            <div className="foot-label">Email</div>
+            <a className="foot-email" href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            <br />
+            <button type="button" className="foot-copy" onClick={copyEmail}>
+              {copied ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+
+          <div>
+            <div className="foot-label">Elsewhere</div>
+            <ul className="foot-links">
+              <li><a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={11} aria-hidden="true" /></a></li>
+              <li><a href={GITHUB} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={11} aria-hidden="true" /></a></li>
+              <li><a href={INSTAGRAM} target="_blank" rel="noreferrer">Instagram <ArrowUpRight size={11} aria-hidden="true" /></a></li>
+            </ul>
+          </div>
+
+          <div>
+            <div className="foot-label">Direct</div>
+            <ul className="foot-links">
+              <li><a href="tel:+919864887312">{PHONE}</a></li>
+              <li><span className="muted">Guwahati, Assam, IN</span></li>
+              <li><span className="muted">{time} IST</span></li>
+            </ul>
+          </div>
+
+          <div>
+            <div className="foot-label">Status</div>
+            <ul className="foot-links">
+              <li><span>Open to UI &amp; frontend roles</span></li>
+              <li><span className="muted">Full-time · contract · remote</span></li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onBrief}
+                  style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 13.5, textDecoration: "underline", textUnderlineOffset: 4 }}
+                >
+                  Recruiter brief
+                </button>
+              </li>
+            </ul>
+          </div>
         </div>
-      </Reveal>
-      <Reveal>
-        <h2 className="cd-serif" style={{ fontSize: "clamp(34px, 6vw, 64px)", fontWeight: 600, margin: "0 0 28px", lineHeight: 1.08, maxWidth: 760 }}>
-          Building something good?<br />Let's talk.
-        </h2>
-      </Reveal>
-      <Reveal delay={100}>
-        <a href="mailto:chiranjibdas28094@gmail.com" className="cd-serif cd-link-underline" style={{ fontSize: "clamp(20px, 3vw, 30px)", fontWeight: 500, display: "inline-flex", alignItems: "center", gap: 14 }}>
-          chiranjibdas28094@gmail.com <ArrowUpRight size={26} />
-        </a>
-      </Reveal>
 
-      <div style={{ marginTop: 56, display: "flex", flexWrap: "wrap", gap: 36 }}>
-        <Reveal delay={160}>
-          <a href="tel:+919864887312" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14.5, color: "rgba(246,241,231,0.8)" }} className="cd-link-underline">
-            <Phone size={15} /> +91 98648 87312
-          </a>
-        </Reveal>
-        <Reveal delay={200}>
-          <a href="https://www.linkedin.com/in/chiranjib-das-760194242/" target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14.5, color: "rgba(246,241,231,0.8)" }} className="cd-link-underline">
-            <Linkedin size={15} /> LinkedIn
-          </a>
-        </Reveal>
-        <Reveal delay={240}>
-          <a href="https://www.instagram.com/chiranjib.dx?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14.5, color: "rgba(246,241,231,0.8)" }} className="cd-link-underline">
-            <Instagram size={15} /> @chiranjib__dx.music
-          </a>
-        </Reveal>
-        <Reveal delay={280}>
-          <a href="https://chiranjib-das-wgvbtfo.gamma.site/" target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14.5, color: "rgba(246,241,231,0.8)" }} className="cd-link-underline">
-            <ArrowUpRight size={15} /> Portfolio site
-          </a>
-        </Reveal>
+        <div className="marquee" aria-hidden="true">
+          <div className="marquee-track">
+            {[0, 1].map((half) => (
+              <div className="marquee-half" key={half}>
+                {MARQUEE_ITEMS.map((m, i) => (
+                  <span key={`${half}-${i}`} className={`marquee-item ${m.face}`}>
+                    {m.text}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div style={{ marginTop: 80, paddingTop: 24, borderTop: "1px solid rgba(246,241,231,0.15)", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, fontSize: 12.5, color: "rgba(246,241,231,0.55)" }} className="cd-mono">
+      <div className="foot-bottom">
         <span>© 2026 Chiranjib Das</span>
-        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <MapPin size={12} /> Guwahati, Assam, India
-        </span>
+        <span>Hand-built with React — no template</span>
       </div>
+
+      <p className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+        Chiranjib Das — frontend engineer and UI/UX designer.
+      </p>
+    </footer>
+  );
+}
+
+/* ---------------- recruiter brief ---------------- */
+
+function RecruiterBrief({ onClose }) {
+  const closeRef = useRef(null);
+  const [copied, copyEmail] = useCopyEmail();
+  const time = useLocalTime();
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="brief-layer" role="dialog" aria-modal="true" aria-labelledby="brief-title">
+      <div className="brief-scrim brief-no-print" onClick={onClose} aria-hidden="true" />
+
+      <aside className="brief-panel">
+        <div className="brief-head brief-no-print">
+          <span className="brief-label">Recruiter brief</span>
+          <button ref={closeRef} type="button" className="brief-close" onClick={onClose} aria-label="Close recruiter brief">
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
+
+        <p className="brief-label" style={{ margin: "16px 0 0" }}>The 60-second read</p>
+        <h2 id="brief-title" className="cd-serif" style={{ fontSize: 30, margin: "8px 0 6px", lineHeight: 1.05 }}>
+          Chiranjib Das
+        </h2>
+        <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, opacity: 0.7 }}>
+          Frontend engineer &amp; UI/UX designer · Guwahati, India · remote-friendly
+        </p>
+
+        <div className="brief-status">
+          <span className="dot-live" aria-hidden="true" />
+          Open to full-time UI &amp; frontend roles
+        </div>
+
+        <div className="brief-block">
+          <div className="brief-label">The short version</div>
+          <p style={{ margin: "9px 0 0", fontFamily: "'Bodoni Moda', serif", fontSize: 17, lineHeight: 1.45 }}>
+            One person who can take a screen from a Figma file to a shipped React component — and keep the
+            design system coherent while doing it. Interface design, frontend engineering, and enough backend
+            to understand the whole feature.
+          </p>
+        </div>
+
+        <div className="brief-block">
+          <div className="brief-label">Proof of work</div>
+          <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 15 }}>
+            {BRIEF_PROOF.map((p) => (
+              <div key={p.n} style={{ display: "grid", gridTemplateColumns: "16px 1fr", gap: 9 }}>
+                <span className="brief-label" style={{ paddingTop: 2 }}>{p.n}</span>
+                <div>
+                  <div className="brief-label" style={{ marginBottom: 3, opacity: 0.75 }}>{p.org}</div>
+                  <div style={{ fontSize: 14, lineHeight: 1.6 }}>{p.text}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="brief-block">
+          <div className="brief-label">Core stack</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+            {["React", "TypeScript", "JavaScript (ES6+)", "Node.js", "MongoDB", "Figma", "Flutter", "REST APIs"].map((s) => (
+              <span key={s} className="brief-chip">{s}</span>
+            ))}
+          </div>
+        </div>
+
+        <div className="brief-block">
+          <div className="brief-label">Education</div>
+          <div style={{ marginTop: 8, fontSize: 14, lineHeight: 1.55 }}>
+            <strong style={{ fontWeight: 600 }}>B.Tech, Information Technology</strong> — Gauhati University
+          </div>
+        </div>
+
+        <div className="brief-block">
+          <div className="brief-label">Contact</div>
+          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 9, fontSize: 14 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+              <a href={`mailto:${EMAIL}`} style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>{EMAIL}</a>
+              <button type="button" onClick={copyEmail} className="foot-copy brief-no-print" style={{ marginTop: 0 }}>
+                {copied ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <a href="tel:+919864887312">{PHONE}</a>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 18 }}>
+              <a href={LINKEDIN} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>LinkedIn</a>
+              <a href={GITHUB} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>GitHub</a>
+            </div>
+            <div style={{ fontSize: 12.5, opacity: 0.6 }}>Guwahati · {time} IST · UTC +5:30</div>
+          </div>
+        </div>
+
+        <div className="brief-actions brief-no-print">
+          <a href={`mailto:${EMAIL}`} className="btn-solid">
+            <Mail size={13} aria-hidden="true" /> Email Chiranjib
+          </a>
+          <button type="button" className="btn-outline" onClick={() => window.print()}>
+            <Download size={13} aria-hidden="true" /> Save as PDF
+          </button>
+        </div>
+
+        <p className="brief-note brief-no-print">
+          "Save as PDF" opens your browser's print dialog — pick "Save as PDF" to keep this brief as a clean
+          one-page handoff. Work samples and the full history are on the page behind this panel.
+        </p>
+      </aside>
     </div>
   );
 }
@@ -977,23 +1404,53 @@ function Contact() {
 /* ---------------- root ---------------- */
 
 export default function Portfolio() {
-  const scrollTo = (id) => {
+  const [briefOpen, setBriefOpen] = useState(false);
+  const active = useActiveSection(SECTION_IDS);
+  const closeBrief = useCallback(() => setBriefOpen(false), []);
+  const openBrief = useCallback(() => setBriefOpen(true), []);
+
+  const scrollTo = useCallback((id) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = briefOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [briefOpen]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setBriefOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
-    <div className="cd-root">
-      {fontLinks}
-      {floatKeyframes}
-      <Header onNav={scrollTo} />
-      <Hero onNav={scrollTo} />
-      <div className="weave-rule" />
-      <About />
-      <Skills />
-      <Experience />
-      <Work />
-      <Contact />
+    <div className="cd-root" id="top">
+      {styles}
+      <a href="#work" className="cd-skip" onClick={(e) => { e.preventDefault(); scrollTo("work"); }}>
+        Skip to work
+      </a>
+
+      <Header onNav={scrollTo} onBrief={openBrief} active={active} />
+
+      <main>
+        <Hero onNav={scrollTo} onBrief={openBrief} />
+        <div className="weave-rule" aria-hidden="true" />
+        <Work />
+        <About />
+        <Experience />
+        <Skills />
+      </main>
+
+      <Contact onBrief={openBrief} />
+
+      {briefOpen && <RecruiterBrief onClose={closeBrief} />}
     </div>
   );
 }
