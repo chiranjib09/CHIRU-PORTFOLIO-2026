@@ -1,11 +1,8 @@
-node_modules
-dist
-dist-ssr
-*.local
+# Local Vercel link
+.vercel
 
-.vscode/*
-!.vscode/extensions.json
-
+# Local preview output and editor files
+shots/
 .DS_Store
+Thumbs.db
 *.log
-npm-debug.log*

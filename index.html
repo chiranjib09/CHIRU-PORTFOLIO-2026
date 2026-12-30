@@ -1,13 +1,455 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Chiranjib Das — Software Engineer & UI/UX Designer</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chiranjib Das — Software Engineer, UI/UX &amp; Frontend</title>
+  <meta name="description" content="Portfolio of Chiranjib Das — software engineer, UI/UX designer and frontend developer from Guwahati, India. An interactive 3D motion portfolio.">
+  <meta name="theme-color" content="#060608">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23060608'/%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='%23c9ff3d' stroke-width='2'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='22' fill='%23c9ff3d'%3ECD%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="is-loading">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Loading curtain -->
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <div class="loader__top"><span>CHIRANJIB DAS</span><span>PORTFOLIO / 2026</span></div>
+    <div class="loader__center">
+      <p class="loader__label">ASSEMBLING THE INTERFACE ENGINE</p>
+      <div class="loader__num"><span id="loaderNum">000</span><small>%</small></div>
+      <div class="loader__track"><i id="loaderBar"></i></div>
+    </div>
+    <div class="loader__bottom"><span>WEBGL / THREE.JS / GLSL</span><span>GUWAHATI, IN</span></div>
+  </div>
+
+  <!-- Ambient + WebGL layers -->
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <div class="fallback-orb" aria-hidden="true"><i></i><i></i><i></i></div>
+  <canvas class="webgl" id="webgl" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Reading + section indicators -->
+  <div class="scroll-progress" aria-hidden="true"><i id="scrollBar"></i></div>
+  <aside class="side-note" aria-hidden="true">PORTFOLIO — 2026 · GUWAHATI, IN</aside>
+  <nav class="dot-rail" aria-label="Section shortcuts">
+    <a href="#home" data-dot="home"><span>Intro</span></a>
+    <a href="#about" data-dot="about"><span>Profile</span></a>
+    <a href="#work" data-dot="work"><span>Work</span></a>
+    <a href="#capabilities" data-dot="capabilities"><span>Capabilities</span></a>
+    <a href="#journey" data-dot="journey"><span>Journey</span></a>
+    <a href="#contact" data-dot="contact"><span>Contact</span></a>
+  </nav>
+
+  <!-- Header -->
+  <header class="site-header" id="siteHeader">
+    <a class="brand" href="#home" aria-label="Chiranjib Das — back to top">
+      <span class="brand__mark">CD</span>
+      <span class="brand__text"><strong>CHIRANJIB DAS</strong><span>SOFTWARE · DESIGN · MOTION</span></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#about" data-nav="about">About</a>
+      <a href="#work" data-nav="work">Work</a>
+      <a href="#capabilities" data-nav="capabilities">Skills</a>
+      <a href="#journey" data-nav="journey">Journey</a>
+    </nav>
+    <a class="nav__cta" href="#contact" data-nav="contact">Let's talk <span aria-hidden="true">↗</span></a>
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+      <span></span><span></span>
+    </button>
+  </header>
+
+  <!-- Mobile menu -->
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <nav aria-label="Mobile primary">
+      <a href="#about" data-nav="about"><span>01</span> About</a>
+      <a href="#work" data-nav="work"><span>02</span> Work</a>
+      <a href="#capabilities" data-nav="capabilities"><span>03</span> Skills</a>
+      <a href="#journey" data-nav="journey"><span>04</span> Journey</a>
+      <a href="#contact" data-nav="contact"><span>05</span> Contact</a>
+    </nav>
+    <div class="mobile-menu__foot">
+      <a href="mailto:chiranjibdas28094@gmail.com">chiranjibdas28094@gmail.com</a>
+      <span>Guwahati, Assam, India</span>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- 00 — Hero -->
+    <section class="hero" id="home" data-section="home">
+      <div class="shell hero__inner">
+        <div class="hero__top">
+          <p class="eyebrow"><span class="eyebrow__dot"></span> Software Engineer · UI/UX · Frontend</p>
+          <span class="live-tag"><i></i> Live 3D — move your cursor</span>
+        </div>
+
+        <h1 class="hero__title" aria-label="I design what moves.">
+          <span class="hero__line"><span class="hero__line-in">I DESIGN</span></span>
+          <span class="hero__line hero__line--indent"><span class="hero__line-in">WHAT <em>moves.</em></span></span>
+        </h1>
+
+        <div class="hero__lower">
+          <div class="hero__copy">
+            <p>I'm <strong>Chiranjib Das</strong> — a designer and frontend engineer from Guwahati. I turn ideas into interfaces that feel alive, from the first wireframe to the final line of code.</p>
+            <div class="hero__actions">
+              <a class="btn btn--accent" href="#work" data-magnetic>Explore selected work <span aria-hidden="true">↓</span></a>
+              <button class="pulse-btn" id="pulseBtn" type="button" data-magnetic><i></i> Hold to pulse the core</button>
+            </div>
+          </div>
+
+          <div class="stamp" aria-hidden="true">
+            <svg class="stamp__ring" viewBox="0 0 120 120">
+              <defs><path id="stampPath" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0"/></defs>
+              <text><textPath href="#stampPath" startOffset="0%">3D MOTION · UI ENGINEERING · DESIGN SYSTEMS · </textPath></text>
+            </svg>
+            <span class="stamp__center">CD<small>2026</small></span>
+          </div>
+        </div>
+
+        <div class="hero__meta">
+          <span>Guwahati, Assam · IN</span>
+          <span class="hero__currently"><i></i> Currently @ Gauhati University</span>
+          <a href="#about">Scroll to explore <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kinetic band -->
+    <div class="marquee-wrap" aria-hidden="true">
+      <div class="marquee">
+        <div class="marquee__track">
+          <span>UI ENGINEERING <i>✦</i> 3D MOTION <i>✦</i> CREATIVE FRONTEND <i>✦</i> DESIGN SYSTEMS <i>✦</i> COMPUTER VISION <i>✦</i> BRAND IDENTITY <i>✦</i></span>
+          <span>UI ENGINEERING <i>✦</i> 3D MOTION <i>✦</i> CREATIVE FRONTEND <i>✦</i> DESIGN SYSTEMS <i>✦</i> COMPUTER VISION <i>✦</i> BRAND IDENTITY <i>✦</i></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 01 — About -->
+    <section class="section about" id="about" data-section="about">
+      <div class="shell">
+        <div class="section__head col reveal">
+          <p class="kicker"><span>01</span> Profile</p>
+          <h2>A designer's eye.<br><em>An engineer's</em> hands.</h2>
+        </div>
+
+        <div class="col about__body">
+          <div class="about__copy reveal">
+            <p class="lead">I work where design meets code — shaping how a product looks, feels and moves, then building it for the browser.</p>
+            <p>Over the last two years I've designed interfaces in Figma, shipped React frontends, built REST APIs and trained computer-vision models. I care about clean systems, useful motion and details people can feel.</p>
+            <p>I hold a B.Tech in Information Technology from Gauhati University. Outside client work, I taught a model to recognise Sattriya dance mudras — a way to use modern AI for Assamese cultural heritage.</p>
+          </div>
+          <aside class="about__now reveal">
+            <span class="mini-label">Now</span>
+            <h3>Information Technology Assistant</h3>
+            <p>Gauhati University · Guwahati</p>
+            <span class="now__badge"><i></i> Nov 2026 — Present</span>
+          </aside>
+        </div>
+
+        <div class="stats reveal">
+          <div class="stat"><strong>2<sup>+</sup></strong><span>years in UI/UX &amp; frontend</span></div>
+          <div class="stat"><strong>07</strong><span>roles across design &amp; development</span></div>
+          <div class="stat"><strong>04</strong><span>languages spoken fluently</span></div>
+          <div class="stat"><strong>01</strong><span>heritage AI project</span></div>
+        </div>
+
+        <p class="about__languages reveal"><span>EN</span> English <i>·</i> <span>HI</span> Hindi <i>·</i> <span>AS</span> Assamese <i>·</i> <span>BN</span> Bengali</p>
+      </div>
+    </section>
+
+    <!-- 02 — Work -->
+    <section class="section work" id="work" data-section="work">
+      <div class="shell">
+        <div class="section__head col reveal">
+          <p class="kicker"><span>02</span> Selected work</p>
+          <h2>Work that <em>moves</em> people.</h2>
+          <p class="section__lede">Four projects. One thread — making complex things feel clear, useful and alive.</p>
+        </div>
+
+        <div class="projects col-wide">
+          <button class="project reveal" type="button" aria-label="Open case study: Sattriya Dance Mudra Recognition" data-project="sattriya" data-accent="#c9ff3d" style="--accent:#c9ff3d">
+            <span class="project__index">01</span>
+            <span class="project__visual">
+              <img src="./assets/work/sattriya-cover.jpg" alt="3D render of two stylized hands forming a Sattriya dance mudra with lime tracking overlays" loading="lazy" decoding="async">
+              <span class="project__visual-tag"><i></i> Custom 3D visual</span>
+            </span>
+            <span class="project__main">
+              <span class="project__meta">Computer Vision · Aug 2023 — Jun 2024</span>
+              <span class="project__title">Sattriya Dance Mudra Recognition</span>
+              <span class="project__desc">A real-time computer-vision system that reads double-handed Sattriya mudras from images and live video.</span>
+              <span class="project__tags">YOLOv5 / YOLOv8 <i>·</i> OpenCV <i>·</i> Roboflow</span>
+            </span>
+            <span class="project__cta" aria-hidden="true"><i>↗</i></span>
+            <span class="project__glow" aria-hidden="true"></span>
+          </button>
+
+          <button class="project reveal" type="button" aria-label="Open case study: POHORCORE Storefront" data-project="pohorcore" data-accent="#ff7448" style="--accent:#ff7448">
+            <span class="project__index">02</span>
+            <span class="project__visual">
+              <img src="./assets/work/pohorcore-range.jpg" alt="POHORCORE home page with fanned product cards for Aura One, Halo Watch, Aura Buds Pro and Tempo Home" loading="lazy" decoding="async">
+              <span class="project__visual-tag"><i></i> Real screenshots</span>
+            </span>
+            <span class="project__main">
+              <span class="project__meta">Web Engineering · Commerce</span>
+              <span class="project__title">POHORCORE Storefront</span>
+              <span class="project__desc">A 14-page consumer-tech storefront with scroll-driven motion, filters, cart, checkout and order tracking.</span>
+              <span class="project__tags">HTML <i>·</i> CSS <i>·</i> JavaScript <i>·</i> LocalStorage</span>
+            </span>
+            <span class="project__cta" aria-hidden="true"><i>↗</i></span>
+            <span class="project__glow" aria-hidden="true"></span>
+          </button>
+
+          <button class="project reveal" type="button" aria-label="Open case study: Zola Adventures Rides" data-project="zola" data-accent="#8d9bff" style="--accent:#8d9bff">
+            <span class="project__index">03</span>
+            <span class="project__visual">
+              <img src="./assets/work/zola-cover.jpg" alt="3D render of a matte black helmet with a periwinkle mountain emblem and flowing ribbons" loading="lazy" decoding="async">
+              <span class="project__visual-tag"><i></i> Custom 3D visual</span>
+            </span>
+            <span class="project__main">
+              <span class="project__meta">Brand Identity · 2025</span>
+              <span class="project__title">Zola Adventures Rides</span>
+              <span class="project__desc">Logo, colour system, typography and brand guidelines for an adventure-rides company.</span>
+              <span class="project__tags">Figma <i>·</i> Logo Design <i>·</i> Brand Guidelines</span>
+            </span>
+            <span class="project__cta" aria-hidden="true"><i>↗</i></span>
+            <span class="project__glow" aria-hidden="true"></span>
+          </button>
+
+          <button class="project reveal" type="button" aria-label="Open case study: Meter Registry System" data-project="meter" data-accent="#ff6aa9" style="--accent:#ff6aa9">
+            <span class="project__index">04</span>
+            <span class="project__visual">
+              <img src="./assets/work/meter-cover.jpg" alt="3D render of a smart electricity meter connected to a phone interface with glowing pink data lines" loading="lazy" decoding="async">
+              <span class="project__visual-tag"><i></i> Custom 3D visual</span>
+            </span>
+            <span class="project__main">
+              <span class="project__meta">Product Design · Public Utility · 2022</span>
+              <span class="project__title">Meter Registry System</span>
+              <span class="project__desc">A Flutter interface and REST APIs that made meter registration easier for field teams.</span>
+              <span class="project__tags">Flutter <i>·</i> REST APIs <i>·</i> UI Design</span>
+            </span>
+            <span class="project__cta" aria-hidden="true"><i>↗</i></span>
+            <span class="project__glow" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <p class="work__hint reveal"><span aria-hidden="true">↳</span> Select any project to open its case study and visual gallery.</p>
+      </div>
+    </section>
+
+    <!-- 03 — Capabilities -->
+    <section class="section capabilities" id="capabilities" data-section="capabilities">
+      <div class="shell">
+        <div class="section__head col reveal">
+          <p class="kicker"><span>03</span> Capabilities</p>
+          <h2>From the first sketch <em>to the shipped</em> build.</h2>
+          <p class="section__lede">From research and wireframes to design systems and production frontends — I cover the whole surface of a digital product.</p>
+        </div>
+
+        <div class="cap-grid col-wide">
+          <article class="cap reveal" data-accent="#c9ff3d" style="--accent:#c9ff3d">
+            <div class="cap__top"><span>01</span><span class="cap__icon" aria-hidden="true">◈</span></div>
+            <h3>Product &amp; UI/UX</h3>
+            <p>Turning messy problems into clear flows, wireframes and interfaces people understand.</p>
+            <ul class="chips"><li>Figma</li><li>Adobe XD</li><li>Sketch</li><li>Wireframes</li><li>Prototypes</li><li>Design Systems</li></ul>
+          </article>
+
+          <article class="cap reveal" data-accent="#8d9bff" style="--accent:#8d9bff">
+            <div class="cap__top"><span>02</span><span class="cap__icon" aria-hidden="true">⌘</span></div>
+            <h3>Frontend Engineering</h3>
+            <p>Building responsive, accessible interfaces in React and modern JavaScript.</p>
+            <ul class="chips"><li>React.js</li><li>TypeScript</li><li>JavaScript ES6+</li><li>HTML5</li><li>CSS3</li><li>Flutter</li></ul>
+          </article>
+
+          <article class="cap reveal" data-accent="#ff7448" style="--accent:#ff7448">
+            <div class="cap__top"><span>03</span><span class="cap__icon" aria-hidden="true">⬡</span></div>
+            <h3>Backend &amp; Data</h3>
+            <p>Connecting interfaces to reliable APIs, databases and automated processes.</p>
+            <ul class="chips"><li>Node.js</li><li>MongoDB</li><li>Mongoose</li><li>Python</li><li>SQL</li><li>REST APIs</li><li>Postman</li></ul>
+          </article>
+
+          <article class="cap reveal" data-accent="#ff6aa9" style="--accent:#ff6aa9">
+            <div class="cap__top"><span>04</span><span class="cap__icon" aria-hidden="true">◎</span></div>
+            <h3>AI &amp; Computer Vision</h3>
+            <p>Teaching machines to see — from labelled datasets to real-time detection.</p>
+            <ul class="chips"><li>YOLOv5 / YOLOv8</li><li>OpenCV</li><li>Roboflow</li><li>Google Colab</li><li>Annotation</li><li>Real-time Inference</li></ul>
+          </article>
+        </div>
+
+        <div class="tool-strip reveal">
+          <span class="mini-label">Daily toolkit</span>
+          <span>GitHub</span><span>VS Code</span><span>Postman</span><span>Google Colab</span><span>Roboflow</span><span>Illustrator</span><span>Photoshop</span><span>Premiere Pro</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 — Journey -->
+    <section class="section journey" id="journey" data-section="journey">
+      <div class="shell">
+        <div class="section__head col reveal">
+          <p class="kicker"><span>04</span> Journey</p>
+          <h2>Two years of <em>making things</em> work.</h2>
+          <p class="section__lede">Design studio, product team, development floor — every role added another layer to how I build.</p>
+        </div>
+
+        <div class="timeline col-wide">
+          <article class="job reveal">
+            <div class="job__node" aria-hidden="true"></div>
+            <div class="job__card">
+              <div class="job__head">
+                <div><span class="job__badge"><i></i> Current</span><h3>Information Technology Assistant</h3><p class="job__co">Gauhati University · Guwahati</p></div>
+                <span class="job__date">Nov 2026 — Present</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="job reveal">
+            <div class="job__node" aria-hidden="true"></div>
+            <div class="job__card">
+              <div class="job__head">
+                <div><h3>UI Designer</h3><p class="job__co">SnS Inc · Guwahati</p></div>
+                <span class="job__date">Jun 2025 — Dec 2025</span>
+              </div>
+              <ul class="job__list">
+                <li>Designed modern, user-friendly interfaces that improved usability and visual consistency across web applications.</li>
+                <li>Created wireframes, mockups and interactive prototypes in Figma to align design with business goals.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="job reveal">
+            <div class="job__node" aria-hidden="true"></div>
+            <div class="job__card">
+              <div class="job__head">
+                <div><h3>UI Designer</h3><p class="job__co">Zola Adventures Rides · Guwahati</p></div>
+                <span class="job__date">Feb 2025 — Apr 2025</span>
+              </div>
+              <ul class="job__list">
+                <li>Designed logos, colour systems and typography for a consistent brand identity.</li>
+                <li>Created brand guidelines used across marketing and product touchpoints.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="job reveal">
+            <div class="job__node" aria-hidden="true"></div>
+            <div class="job__card">
+              <div class="job__head">
+                <div><h3>Software Development Engineer 1</h3><p class="job__co">Synthweb · Guwahati</p></div>
+                <span class="job__date">Aug 2024 — Jan 2025</span>
+              </div>
+              <ul class="job__list">
+                <li>Developed web applications using React.js, Node.js, MongoDB, HTML, CSS and JavaScript.</li>
+                <li>Automated internal processes, improving efficiency and user experience.</li>
+                <li>Worked across the full development lifecycle: design, development and testing.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="job reveal">
+            <div class="job__node" aria-hidden="true"></div>
+            <div class="job__card">
+              <div class="job__head">
+                <div><h3>Frontend Developer — Vocational Trainee</h3><p class="job__co">SoluLab · Ahmedabad · Remote</p></div>
+                <span class="job__date">Jun 2024 — Aug 2024</span>
+              </div>
+              <ul class="job__list">
+                <li>Worked as a React.js vocational trainee on production front-end features for client products.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="job reveal">
+            <div class="job__node" aria-hidden="true"></div>
+            <div class="job__card">
+              <div class="job__head">
+                <div><h3>Software Development Intern</h3><p class="job__co">Nativebyte Software LLP · New Delhi</p></div>
+                <span class="job__date">Jul 2023 — Sep 2023</span>
+              </div>
+              <ul class="job__list">
+                <li>Designed and developed responsive user interfaces using HTML, CSS and JavaScript.</li>
+                <li>Improved website usability and layout performance across devices.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="job reveal">
+            <div class="job__node" aria-hidden="true"></div>
+            <div class="job__card">
+              <div class="job__head">
+                <div><h3>Software Application Developer</h3><p class="job__co">Assam Power Distribution Company Ltd. · Guwahati</p></div>
+                <span class="job__date">Jul 2022 — Aug 2022</span>
+              </div>
+              <ul class="job__list">
+                <li>Built Meter Registry System interfaces with Flutter to improve usability for field applications.</li>
+                <li>Designed and implemented RESTful APIs for data integration between systems.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+
+        <div class="edu col-wide reveal">
+          <div>
+            <p class="mini-label">Education · Aug 2020 — Jun 2024</p>
+            <h3>B.Tech, Information Technology</h3>
+            <p>Gauhati University Institute of Science and Technology</p>
+          </div>
+          <div class="edu__score"><strong>6.60</strong><span>CGPA</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 — Contact -->
+    <section class="section contact" id="contact" data-section="contact">
+      <div class="shell">
+        <div class="contact__head reveal">
+          <p class="kicker"><span>05</span> Contact</p>
+          <p class="contact__pre">Have a product to build, an interface to rethink or a team to join?</p>
+        </div>
+        <h2 class="contact__title reveal">LET'S MAKE<br><span>IT <em>move.</em></span></h2>
+
+        <div class="contact__row reveal">
+          <div class="contact__actions">
+            <a class="btn btn--accent btn--big" href="mailto:chiranjibdas28094@gmail.com" data-magnetic>chiranjibdas28094@gmail.com <span aria-hidden="true">↗</span></a>
+            <button class="btn btn--ghost btn--big" id="copyBtn" type="button" data-magnetic>Copy email</button>
+          </div>
+          <div class="contact__links">
+            <a href="https://www.linkedin.com/in/chiranjib-das-760194242/" target="_blank" rel="noopener noreferrer"><span class="mini-label">LinkedIn</span><span>/in/chiranjib-das-760194242</span><i aria-hidden="true">↗</i></a>
+            <a href="mailto:chiranjibdas28094@gmail.com"><span class="mini-label">Email</span><span>chiranjibdas28094</span><i aria-hidden="true">↗</i></a>
+            <div><span class="mini-label">Based in</span><span>Guwahati, Assam, India · UTC+5:30</span></div>
+          </div>
+        </div>
+
+        <footer class="site-footer reveal">
+          <span>© 2026 Chiranjib Das. All rights reserved.</span>
+          <span>Built from scratch with Three.js, GLSL &amp; motion.</span>
+          <a href="#home">Back to top ↑</a>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- Case study panel -->
+  <div class="case" id="case" aria-hidden="true">
+    <div class="case__backdrop" data-case-close></div>
+    <aside class="case__panel" id="casePanel" role="dialog" aria-modal="true" aria-labelledby="caseTitle" tabindex="-1">
+      <div class="case__bar">
+        <span class="mini-label" id="caseKicker">Case study</span>
+        <button class="case__close" id="caseClose" type="button" aria-label="Close case study">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+        </button>
+      </div>
+      <div class="case__content" id="caseContent"></div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="cursor" id="cursor" aria-hidden="true"><span></span></div>
+  <noscript><p class="noscript">This portfolio uses JavaScript for the 3D scene and case studies. You can still email Chiranjib at chiranjibdas28094@gmail.com.</p></noscript>
+
+  <script type="module" src="./main.js"></script>
+</body>
 </html>
